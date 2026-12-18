@@ -29,11 +29,35 @@ import { usePatients } from "@/components/patients/patient-store";
 import type { PatientGender, PatientRecord } from "@/types/patient";
 
 export interface PatientRegistrationFormProps {
+  initialPatient?: PatientRecord;
   onSuccess?: (patient: PatientRecord) => void;
   onCancel?: () => void;
 }
 
-function createInitialValues(patients: PatientRecord[]): PatientFormValues {
+function normalizeEmptyDash(value: string): string {
+  return value === "—" ? "" : value;
+}
+
+function createInitialValues(
+  patients: PatientRecord[],
+  initialPatient?: PatientRecord
+): PatientFormValues {
+  if (initialPatient) {
+    return {
+      patientId: initialPatient.patientId,
+      fullName: initialPatient.fullName,
+      dateOfBirth: initialPatient.dateOfBirth,
+      gender: initialPatient.gender,
+      phone: initialPatient.phone,
+      email: initialPatient.email ?? "",
+      address: normalizeEmptyDash(initialPatient.address),
+      city: normalizeEmptyDash(initialPatient.city),
+      state: normalizeEmptyDash(initialPatient.state),
+      postalCode: normalizeEmptyDash(initialPatient.postalCode),
+      emergencyContact: initialPatient.emergencyContact ?? "",
+    };
+  }
+
   return {
     patientId: generateUniquePatientId(patients),
     fullName: "",
@@ -50,14 +74,16 @@ function createInitialValues(patients: PatientRecord[]): PatientFormValues {
 }
 
 export function PatientRegistrationForm({
+  initialPatient,
   onSuccess,
   onCancel,
 }: PatientRegistrationFormProps) {
-  const { patients, addPatient } = usePatients();
+  const isEditMode = Boolean(initialPatient);
+  const { patients, addPatient, updatePatient } = usePatients();
   const { toast } = useToast();
 
   const [values, setValues] = React.useState<PatientFormValues>(() =>
-    createInitialValues(patients)
+    createInitialValues(patients, initialPatient)
   );
   const [errors, setErrors] = React.useState<PatientFormErrors>({});
 
@@ -85,20 +111,33 @@ export function PatientRegistrationForm({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const validationErrors = validatePatientForm(values, patients);
+    const validationErrors = validatePatientForm(
+      values,
+      patients,
+      initialPatient?.id
+    );
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
 
-    const newPatient = buildPatientRecord(values);
-    addPatient(newPatient);
-    toast({
-      tone: "success",
-      title: "Patient registered",
-      description: `${newPatient.fullName} (${newPatient.patientId}) added to the patient directory.`,
-    });
-    onSuccess?.(newPatient);
+    const record = buildPatientRecord(values, initialPatient);
+    if (initialPatient) {
+      updatePatient(initialPatient.id, record);
+      toast({
+        tone: "success",
+        title: "Patient updated",
+        description: `${record.fullName} (${record.patientId}) details updated.`,
+      });
+    } else {
+      addPatient(record);
+      toast({
+        tone: "success",
+        title: "Patient registered",
+        description: `${record.fullName} (${record.patientId}) added to the patient directory.`,
+      });
+    }
+    onSuccess?.(record);
   };
 
   return (
@@ -111,13 +150,18 @@ export function PatientRegistrationForm({
             htmlFor="reg-patient-id"
             required
             error={errors.patientId}
-            hint="Auto-generated unique mock identifier (duplicate IDs are blocked)."
+            hint={
+              isEditMode
+                ? "Unique patient identifier."
+                : "Auto-generated unique mock identifier (duplicate IDs are blocked)."
+            }
             className="flex-1"
           >
             <Input
               id="reg-patient-id"
               size="sm"
               value={values.patientId}
+              disabled={isEditMode}
               onChange={(e) =>
                 updateField("patientId", e.target.value.toUpperCase())
               }
@@ -126,16 +170,18 @@ export function PatientRegistrationForm({
             />
           </FormField>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleRegenerateId}
-            className="shrink-0"
-          >
-            <RefreshCw aria-hidden="true" />
-            Regenerate ID
-          </Button>
+          {!isEditMode && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleRegenerateId}
+              className="shrink-0"
+            >
+              <RefreshCw aria-hidden="true" />
+              Regenerate ID
+            </Button>
+          )}
         </div>
       </div>
 
@@ -347,7 +393,7 @@ export function PatientRegistrationForm({
         </Button>
         <Button type="submit" variant="primary">
           <UserCheck aria-hidden="true" />
-          Save Patient
+          {isEditMode ? "Save Changes" : "Save Patient"}
         </Button>
       </div>
     </form>

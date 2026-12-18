@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Copy,
   Eye,
@@ -338,25 +339,35 @@ export function PatientListView() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pagedPatients.map((patient) => (
+                {pagedPatients.map((patient) => {
+                  const profileHref = `/patients/${encodeURIComponent(patient.patientId)}`;
+                  return (
                   <TableRow key={patient.id}>
                     <TableCell className="font-mono text-xs font-medium text-foreground whitespace-nowrap">
-                      {patient.patientId}
+                      <Link
+                        href={profileHref}
+                        className="hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xs"
+                      >
+                        {patient.patientId}
+                      </Link>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2.5">
+                      <Link
+                        href={profileHref}
+                        className="group flex items-center gap-2.5 rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
                         <Avatar size="sm">
                           <AvatarFallback>{getInitials(patient.fullName)}</AvatarFallback>
                         </Avatar>
                         <div className="min-w-0">
-                          <p className="truncate font-medium text-foreground">
+                          <p className="truncate font-medium text-foreground group-hover:text-primary">
                             {patient.fullName}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">
                             {patient.city} · {patient.totalVisits} visits
                           </p>
                         </div>
-                      </div>
+                      </Link>
                     </TableCell>
                     <TableCell className="tabular-nums whitespace-nowrap">
                       {patient.age} yrs
@@ -377,20 +388,11 @@ export function PatientListView() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex items-center justify-end gap-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() =>
-                            toast({
-                              tone: "info",
-                              title: `Patient Profile · ${patient.patientId}`,
-                              description:
-                                "Detailed patient profile view will be implemented in Part 4.3.",
-                            })
-                          }
-                        >
-                          <Eye aria-hidden="true" />
-                          View
+                        <Button size="sm" variant="ghost" asChild>
+                          <Link href={profileHref}>
+                            <Eye aria-hidden="true" />
+                            View
+                          </Link>
                         </Button>
 
                         <DropdownMenu>
@@ -406,18 +408,11 @@ export function PatientListView() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>{patient.patientId}</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              onClick={() =>
-                                toast({
-                                  tone: "info",
-                                  title: `Patient Profile · ${patient.patientId}`,
-                                  description:
-                                    "Detailed patient profile view will be implemented in Part 4.3.",
-                                })
-                              }
-                            >
-                              <Eye aria-hidden="true" />
-                              View Patient Profile
+                            <DropdownMenuItem asChild>
+                              <Link href={profileHref}>
+                                <Eye aria-hidden="true" />
+                                View Patient Profile
+                              </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() =>
@@ -436,7 +431,8 @@ export function PatientListView() {
                       </div>
                     </TableCell>
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
           )}

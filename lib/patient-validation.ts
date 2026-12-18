@@ -83,7 +83,8 @@ export function calculateAgeFromDob(
  */
 export function validatePatientForm(
   values: PatientFormValues,
-  existingPatients: PatientRecord[]
+  existingPatients: PatientRecord[],
+  ignoreRecordId?: string
 ): PatientFormErrors {
   const errors: PatientFormErrors = {};
 
@@ -94,7 +95,9 @@ export function validatePatientForm(
     errors.patientId = "Use 4–20 letters, numbers, or hyphens (e.g. PAT-88472).";
   } else if (
     existingPatients.some(
-      (p) => p.patientId.trim().toUpperCase() === trimmedId
+      (p) =>
+        p.id !== ignoreRecordId &&
+        p.patientId.trim().toUpperCase() === trimmedId
     )
   ) {
     errors.patientId = `Patient ID ${trimmedId} already exists.`;
@@ -150,12 +153,17 @@ export function validatePatientForm(
 /**
  * Converts validated registration values into a PatientRecord.
  */
-export function buildPatientRecord(values: PatientFormValues): PatientRecord {
+export function buildPatientRecord(
+  values: PatientFormValues,
+  existingPatient?: PatientRecord
+): PatientRecord {
   const age = calculateAgeFromDob(values.dateOfBirth) ?? 0;
   const normalizedId = values.patientId.trim().toUpperCase();
 
   return {
-    id: `pat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id:
+      existingPatient?.id ??
+      `pat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     patientId: normalizedId,
     fullName: values.fullName.trim(),
     dateOfBirth: values.dateOfBirth,
@@ -168,9 +176,9 @@ export function buildPatientRecord(values: PatientFormValues): PatientRecord {
     state: values.state.trim() || "—",
     postalCode: values.postalCode.trim() || "—",
     emergencyContact: values.emergencyContact.trim() || undefined,
-    registrationDate: MOCK_TODAY_ISO,
-    lastVisit: null,
-    totalVisits: 0,
-    totalTests: 0,
+    registrationDate: existingPatient?.registrationDate ?? MOCK_TODAY_ISO,
+    lastVisit: existingPatient?.lastVisit ?? null,
+    totalVisits: existingPatient?.totalVisits ?? 0,
+    totalTests: existingPatient?.totalTests ?? 0,
   };
 }
