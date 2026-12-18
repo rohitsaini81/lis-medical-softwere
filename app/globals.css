@@ -1,1 +1,262 @@
 @import "tailwindcss";
+
+/*
+ * LabFlow Design System — Design Tokens (Phase 1, Part 1.2)
+ * Light-first clinical SaaS palette, typography, spacing, radii, shadows, and sizing.
+ */
+
+:root {
+  /* ========================================================================
+     1. SURFACES & BACKGROUNDS
+     ======================================================================== */
+  --bg-canvas: #f8fafc;          /* App workspace background (Slate 50) */
+  --bg-surface: #ffffff;         /* Cards, panels, tables, modals */
+  --bg-surface-subtle: #f1f5f9;  /* Table headers, secondary containers, wells */
+  --bg-surface-hover: #f8fafc;   /* Row/item hover surface */
+  --bg-surface-active: #eef2f6;  /* Pressed / active neutral surface */
+  --bg-overlay: rgb(15 23 42 / 0.45); /* Modal / drawer backdrop */
+
+  /* ========================================================================
+     2. TEXT & FOREGROUND
+     ======================================================================== */
+  --text-primary: #0f172a;       /* Headings, primary values (Slate 900) */
+  --text-secondary: #334155;     /* Body copy, table cells (Slate 700) */
+  --text-muted: #64748b;         /* Captions, helper text, metadata (Slate 500) */
+  --text-subtle: #94a3b8;        /* Placeholders, disabled labels (Slate 400) */
+  --text-inverse: #ffffff;       /* Text on dark/primary solid fills */
+
+  /* ========================================================================
+     3. BORDERS & DIVIDERS
+     ======================================================================== */
+  --border-default: #e2e8f0;     /* Standard 1px structural border (Slate 200) */
+  --border-subtle: #f1f5f9;      /* Inner table row dividers (Slate 100) */
+  --border-strong: #cbd5e1;      /* Inputs, active dividers (Slate 300) */
+
+  /* ========================================================================
+     4. BRAND & CLINICAL ACCENTS
+     ======================================================================== */
+  --accent-primary: #0f766e;         /* Primary clinical teal (Teal 700, >= 5.4:1 with white) */
+  --accent-primary-hover: #115e59;   /* Teal 800 */
+  --accent-primary-active: #134e4a;  /* Teal 900 */
+  --accent-primary-subtle: #f0fdfa;  /* Teal 50 — active nav, selected row tint */
+  --accent-primary-muted: #ccfbf1;   /* Teal 100 — subtle badge / highlight border */
+  --accent-primary-fg: #ffffff;
+
+  --accent-secondary: #0369a1;       /* Clinical sky blue (Sky 700) — links, info actions */
+  --accent-secondary-hover: #075985; /* Sky 800 */
+  --accent-secondary-subtle: #f0f9ff;/* Sky 50 */
+
+  /* ========================================================================
+     5. SEMANTIC & CLINICAL STATUS TOKENS
+     ======================================================================== */
+  /* Success / Approved / Normal Range / Verified */
+  --status-success: #16a34a;
+  --status-success-text: #15803d;
+  --status-success-bg: #f0fdf4;
+  --status-success-border: #bbf7d0;
+
+  /* Warning / Pending Verification / Expiring Soon / Borderline */
+  --status-warning: #d97706;
+  --status-warning-text: #b45309;
+  --status-warning-bg: #fffbeb;
+  --status-warning-border: #fde68a;
+
+  /* Danger / Critical / Panic Value / Abnormal / Expired / Rejected */
+  --status-danger: #dc2626;
+  --status-danger-text: #b91c1c;
+  --status-danger-bg: #fef2f2;
+  --status-danger-border: #fecaca;
+
+  /* Info / Collected / In Processing / Analyzer Synced */
+  --status-info: #0284c7;
+  --status-info-text: #0369a1;
+  --status-info-bg: #f0f9ff;
+  --status-info-border: #bae6fd;
+
+  /* STAT / Urgent Priority */
+  --status-stat: #be123c;
+  --status-stat-text: #9f1239;
+  --status-stat-bg: #fff1f2;
+  --status-stat-border: #fecdd3;
+
+  /* Neutral / Draft / Archived / Uncollected */
+  --status-neutral: #64748b;
+  --status-neutral-text: #475569;
+  --status-neutral-bg: #f1f5f9;
+  --status-neutral-border: #e2e8f0;
+
+  /* ========================================================================
+     6. TYPOGRAPHY
+     ======================================================================== */
+  --font-sans-stack: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono-stack: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, "Liberation Mono", monospace;
+
+  /* ========================================================================
+     7. BORDER RADIUS (Restrained enterprise SaaS geometry)
+     ======================================================================== */
+  --radius-none: 0px;
+  --radius-xs: 0.25rem;   /* 4px — kbd, checkboxes, micro tags */
+  --radius-sm: 0.375rem;  /* 6px — buttons, inputs, selects, dropdown items */
+  --radius-md: 0.5rem;    /* 8px — cards, tables, panels, popovers */
+  --radius-lg: 0.625rem;  /* 10px — modals, dialogs, drawers */
+  --radius-full: 9999px;  /* status dots, avatars, pills */
+
+  /* ========================================================================
+     8. SHADOWS & ELEVATION
+     ======================================================================== */
+  --shadow-none: none;
+  --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04);
+  --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04);
+  --shadow-lg: 0 12px 28px -4px rgb(15 23 42 / 0.12), 0 4px 10px -2px rgb(15 23 42 / 0.05);
+  --shadow-focus: 0 0 0 3px rgb(15 118 110 / 0.18);
+  --shadow-focus-danger: 0 0 0 3px rgb(220 38 38 / 0.18);
+
+  /* ========================================================================
+     9. COMPONENT SIZES & LAYOUT DIMENSIONS
+     ======================================================================== */
+  --control-height-sm: 2rem;      /* 32px — dense toolbars, inline table filters */
+  --control-height-md: 2.25rem;   /* 36px — default buttons, inputs, selects */
+  --control-height-lg: 2.5rem;    /* 40px — prominent forms, dialog CTAs */
+
+  --table-row-compact: 2.25rem;   /* 36px — high-density lab queues / result entry */
+  --table-row-default: 2.75rem;   /* 44px — standard data tables */
+  --table-row-relaxed: 3.25rem;   /* 52px — multi-line patient / order rows */
+
+  --sidebar-width: 16rem;           /* 256px */
+  --sidebar-collapsed-width: 4rem;  /* 64px */
+  --topbar-height: 3.5rem;          /* 56px */
+  --content-max-width: 90rem;       /* 1440px */
+}
+
+@theme inline {
+  /* Fonts */
+  --font-sans: var(--font-sans-stack);
+  --font-mono: var(--font-mono-stack);
+
+  /* Colors mapped to Tailwind utilities (bg-*, text-*, border-*) */
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-subtle: var(--bg-surface-subtle);
+  --color-surface-hover: var(--bg-surface-hover);
+  --color-surface-active: var(--bg-surface-active);
+  --color-overlay: var(--bg-overlay);
+
+  --color-foreground: var(--text-primary);
+  --color-foreground-secondary: var(--text-secondary);
+  --color-muted-foreground: var(--text-muted);
+  --color-subtle-foreground: var(--text-subtle);
+  --color-inverse-foreground: var(--text-inverse);
+
+  --color-border: var(--border-default);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+
+  --color-primary: var(--accent-primary);
+  --color-primary-hover: var(--accent-primary-hover);
+  --color-primary-active: var(--accent-primary-active);
+  --color-primary-subtle: var(--accent-primary-subtle);
+  --color-primary-muted: var(--accent-primary-muted);
+  --color-primary-foreground: var(--accent-primary-fg);
+
+  --color-secondary: var(--accent-secondary);
+  --color-secondary-hover: var(--accent-secondary-hover);
+  --color-secondary-subtle: var(--accent-secondary-subtle);
+
+  --color-success: var(--status-success);
+  --color-success-text: var(--status-success-text);
+  --color-success-bg: var(--status-success-bg);
+  --color-success-border: var(--status-success-border);
+
+  --color-warning: var(--status-warning);
+  --color-warning-text: var(--status-warning-text);
+  --color-warning-bg: var(--status-warning-bg);
+  --color-warning-border: var(--status-warning-border);
+
+  --color-danger: var(--status-danger);
+  --color-danger-text: var(--status-danger-text);
+  --color-danger-bg: var(--status-danger-bg);
+  --color-danger-border: var(--status-danger-border);
+
+  --color-info: var(--status-info);
+  --color-info-text: var(--status-info-text);
+  --color-info-bg: var(--status-info-bg);
+  --color-info-border: var(--status-info-border);
+
+  --color-stat: var(--status-stat);
+  --color-stat-text: var(--status-stat-text);
+  --color-stat-bg: var(--status-stat-bg);
+  --color-stat-border: var(--status-stat-border);
+
+  --color-neutral: var(--status-neutral);
+  --color-neutral-text: var(--status-neutral-text);
+  --color-neutral-bg: var(--status-neutral-bg);
+  --color-neutral-border: var(--status-neutral-border);
+
+  /* Radii */
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-full: var(--radius-full);
+
+  /* Shadows */
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-focus: var(--shadow-focus);
+  --shadow-focus-danger: var(--shadow-focus-danger);
+
+  /* Typography scale */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+
+  /* Responsive breakpoints */
+  --breakpoint-sm: 40rem;   /* 640px */
+  --breakpoint-md: 48rem;   /* 768px */
+  --breakpoint-lg: 64rem;   /* 1024px */
+  --breakpoint-xl: 80rem;   /* 1280px */
+  --breakpoint-2xl: 96rem;  /* 1536px */
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans-stack);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  /* Consistent keyboard focus visibility across interactive controls */
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Tabular figures for lab measurements, reference ranges, billing & timestamps */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
