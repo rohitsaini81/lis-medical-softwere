@@ -24,21 +24,50 @@ export interface PatientRecord {
   totalTests: number;
 }
 
-export type OrderSampleStatus = "Pending" | "Collected" | "Processing" | "Completed";
-export type OrderResultStatus = "Pending" | "Entered" | "Verified";
-export type OrderReportStatus = "Pending" | "Ready" | "Dispatched";
+export type OrderSampleStatus =
+  | "Pending"
+  | "Collected"
+  | "Processing"
+  | "Completed"
+  | "Rejected"
+  | "Recollection Required"
+  | "Cancelled";
+
+export type OrderResultStatus = "Pending" | "Entered" | "Verified" | "Cancelled";
+
+export type OrderReportStatus =
+  | "Not Generated"
+  | "Pending"
+  | "Ready"
+  | "Dispatched"
+  | "Cancelled";
+
+export interface OrderTimestamps {
+  orderedAt: string;
+  collectedAt?: string;
+  processedAt?: string;
+  verifiedAt?: string;
+  reportGeneratedAt?: string;
+}
 
 export interface PatientTestOrder {
   id: string;
   orderId: string;
+  patientId: string;
   testName: string;
   department: string;
   orderDate: string; // ISO YYYY-MM-DD
+  sampleCollectionDate: string | null; // ISO YYYY-MM-DD or null
+  sampleBarcode?: string;
   sampleType: string;
+  collectedBy?: string;
+  sampleNote?: string;
   sampleStatus: OrderSampleStatus;
   resultStatus: OrderResultStatus;
   reportStatus: OrderReportStatus;
   orderedBy: string;
+  orderedTests: string[];
+  timestamps: OrderTimestamps;
 }
 
 export interface PatientReportSummary {
