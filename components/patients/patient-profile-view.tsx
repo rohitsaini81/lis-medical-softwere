@@ -65,6 +65,7 @@ import {
 } from "@/data/mock-patient-profiles";
 import { PatientRegistrationDialog } from "@/components/patients/patient-registration-dialog";
 import { usePatients } from "@/components/patients/patient-store";
+import type { BadgeProps } from "@/components/ui";
 import type {
   InvoicePaymentStatus,
   OrderReportStatus,
@@ -76,27 +77,35 @@ import type {
 
 type ProfileTab = "overview" | "test-history" | "reports" | "billing";
 
-const sampleStatusVariant: Record<OrderSampleStatus, "neutral" | "info" | "warning" | "success"> = {
+type BadgeVariant = NonNullable<BadgeProps["variant"]>;
+
+const sampleStatusVariant: Record<OrderSampleStatus, BadgeVariant> = {
   Pending: "warning",
   Collected: "info",
   Processing: "info",
   Completed: "success",
+  Rejected: "danger",
+  "Recollection Required": "danger",
+  Cancelled: "neutral",
 };
 
-const resultStatusVariant: Record<OrderResultStatus, "warning" | "info" | "success"> = {
+const resultStatusVariant: Record<OrderResultStatus, BadgeVariant> = {
   Pending: "warning",
   Entered: "info",
   Verified: "success",
+  Cancelled: "neutral",
 };
 
 const reportStatusVariant: Record<
   OrderReportStatus | PatientReportSummary["status"],
-  "warning" | "success" | "info"
+  BadgeVariant
 > = {
+  "Not Generated": "neutral",
   Pending: "warning",
   "Pending Sign-off": "warning",
   Ready: "success",
   Dispatched: "info",
+  Cancelled: "neutral",
 };
 
 const invoiceStatusVariant: Record<InvoicePaymentStatus, "success" | "warning" | "danger"> = {
