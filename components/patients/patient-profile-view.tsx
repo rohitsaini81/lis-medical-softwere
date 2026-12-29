@@ -72,11 +72,13 @@ import {
   REPORT_STATUS_BADGE,
   SAMPLE_STATUS_BADGE,
 } from "@/components/patients/patient-order-badges";
+import { useTestOrders } from "@/components/laboratory/test-order-store";
 import { usePatients } from "@/components/patients/patient-store";
 import { getPatientInitials } from "@/lib/patient-validation";
 import type {
   InvoicePaymentStatus,
   PatientReportSummary,
+  PatientTestOrder,
 } from "@/types/patient";
 
 type ProfileTab = "overview" | "test-history" | "reports" | "billing";
@@ -100,6 +102,7 @@ export interface PatientProfileViewProps {
 
 export function PatientProfileView({ patientId }: PatientProfileViewProps) {
   const { getPatientById } = usePatients();
+  const { getOrdersByPatientId } = useTestOrders();
   const { toast } = useToast();
 
   const decodedId = decodeURIComponent(patientId);
@@ -159,11 +162,47 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
   }
 
   const profileData = getMockPatientProfileDetails(patient);
-  const patientStatus = patient.totalVisits > 0 ? "Active" : "New";
+  const storeOrders = getOrdersByPatientId(patient.patientId);
+  const existingOrderIds = new Set(profileData.orders.map((o) => o.orderId));
+  const extraOrders: PatientTestOrder[] = storeOrders
+    .filter((o) => !existingOrderIds.has(o.orderId))
+    .map((o) => {
+      const isCancelled = o.orderStatus === "Cancelled";
+      const primaryTest = o.orderedTests[0];
+      return {
+        id: o.id,
+        orderId: o.orderId,
+        patientId: o.patientId,
+        testName:
+          o.orderedTests.length > 1
+            ? `${primaryTest?.testName ?? "Lab Panel"} (+${o.orderedTests.length - 1} more)`
+            : primaryTest?.testName ?? "Laboratory Panel",
+        department: primaryTest?.departmentName ?? "Laboratory",
+        orderDate: o.orderDate,
+        sampleCollectionDate: null,
+        sampleType: primaryTest?.specimenType ?? "Various",
+        sampleStatus: isCancelled ? "Cancelled" : "Pending",
+        resultStatus: isCancelled ? "Cancelled" : "Pending",
+        reportStatus: isCancelled ? "Cancelled" : "Not Generated",
+        orderedBy: "Reception Desk",
+        orderedTests: o.orderedTests.map((t) => `${t.testName} (${t.testCode})`),
+        timestamps: {
+          orderedAt: o.createdAt,
+        },
+        sampleNote:
+          o.orderStatus === "Draft"
+            ? "Order is currently saved as Draft."
+            : o.notes,
+      };
+    });
+
+  const combinedOrders = [...extraOrders, ...profileData.orders];
+
+  const patientStatus = patient.totalVisits > 0 || combinedOrders.length > 0 ? "Active" : "New";
   const completedReportsCount = profileData.reports.filter(
     (r) => r.status === "Ready" || r.status === "Dispatched"
   ).length;
-  const pendingReportsCount = profileData.orders.filter(
+  const pendingReportsCount = combinedOrders.filter(
     (o) => o.reportStatus === "Not Generated" || o.reportStatus === "Pending"
   ).length;
 
@@ -272,11 +311,11 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
             },
             {
               label: "Total Test Orders",
-              value: profileData.orders.length,
+              value: combinedOrders.length,
               sub:
-                profileData.orders.length === 0
+                combinedOrders.length === 0
                   ? "No diagnostic orders yet"
-                  : `${profileData.orders.length} recorded ${profileData.orders.length === 1 ? "order" : "orders"}`,
+                  : `${combinedOrders.length} recorded ${combinedOrders.length === 1 ? "order" : "orders"}`,
               icon: FlaskConical,
               tone: "bg-primary-subtle text-primary border-primary-muted",
             },
@@ -339,7 +378,7 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
             Overview
           </TabsTrigger>
           <TabsTrigger value="test-history" variant="underline">
-            Test History ({profileData.orders.length})
+            Test History ({combinedOrders.length})
           </TabsTrigger>
           <TabsTrigger value="reports" variant="underline">
             Reports ({profileData.reports.length})
@@ -530,7 +569,7 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
                         <CardTitle className="text-sm">Latest Test Orders</CardTitle>
                         <CardDescription>Most recent diagnostic requisitions</CardDescription>
                       </div>
-                      {profileData.orders.length > 0 && (
+                      {combinedOrders.length > 0 && (
                         <CardAction>
                           <Button
                             size="sm"
@@ -543,7 +582,7 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
                       )}
                     </CardHeader>
                     <CardContent>
-                      {profileData.orders.length === 0 ? (
+                      {combinedOrders.length === 0 ? (
                         <EmptyState
                           compact
                           icon={<FlaskConical aria-hidden="true" />}
@@ -552,7 +591,7 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
                         />
                       ) : (
                         <div className="divide-y divide-border-subtle">
-                          {profileData.orders.slice(0, 3).map((order) => (
+                          {combinedOrders.slice(0, 3).map((order) => (
                             <div
                               key={order.id}
                               className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
@@ -653,7 +692,7 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
         <TabsContent value="test-history">
           <PatientTestHistory
             patient={patient}
-            orders={profileData.orders}
+            orders={combinedOrders}
             loading={isLoading}
           />
         </TabsContent>

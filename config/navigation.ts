@@ -98,6 +98,14 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
         description: "Phlebotomy queue, container selection, and barcode printing.",
       },
       {
+        id: "barcode-management",
+        label: "Barcode Management",
+        href: "/laboratory/barcodes",
+        icon: ScanBarcode,
+        phaseLabel: "Phase 5",
+        description: "Generate specimen barcodes and manage printable labels.",
+      },
+      {
         id: "sample-tracking",
         label: "Sample Tracking",
         href: "/laboratory/sample-tracking",

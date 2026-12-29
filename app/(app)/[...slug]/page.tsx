@@ -8,7 +8,14 @@ interface ModulePlaceholderRouteProps {
   params: Promise<{ slug: string[] }>;
 }
 
-const IMPLEMENTED_MODULE_ROUTES = new Set(["/", "/patients"]);
+const IMPLEMENTED_MODULE_ROUTES = new Set([
+  "/",
+  "/patients",
+  "/laboratory/test-catalogue",
+  "/laboratory/test-orders",
+  "/laboratory/sample-collection",
+  "/laboratory/barcodes",
+]);
 
 export function generateStaticParams() {
   return NAVIGATION_GROUPS.flatMap((group) => group.items)
