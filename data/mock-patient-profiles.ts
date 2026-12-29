@@ -23,7 +23,7 @@ const PROFILE_HISTORY_BY_PATIENT_ID: Record<string, PatientProfileDetails> = {
         collectedBy: "N. Kulkarni (Phlebotomy)",
         sampleStatus: "Processing",
         resultStatus: "Entered",
-        reportStatus: "Not Generated",
+        reportStatus: "Pending",
         orderedBy: "Dr. S. Raghavan",
         orderedTests: [
           "Hemoglobin (Hb)",
@@ -190,6 +190,15 @@ const PROFILE_HISTORY_BY_PATIENT_ID: Record<string, PatientProfileDetails> = {
         reportDate: "2026-10-12",
         status: "Dispatched",
         verifiedBy: "Dr. Arvind Kulkarni, MD",
+      },
+      {
+        id: "rep-104",
+        reportId: "RPT-2026-0501",
+        orderId: "ORD-2026-3204",
+        testName: "Thyroid Stimulating Hormone (TSH)",
+        reportDate: "2026-09-15",
+        status: "Ready",
+        verifiedBy: "Dr. Kavita Rao, MD",
       },
     ],
     invoices: [
@@ -411,6 +420,19 @@ function generateFallbackProfileData(patient: PatientRecord): PatientProfileDeta
       status: "Ready",
       verifiedBy: "Dr. Kavita Rao, MD",
     },
+    ...(orders.length > 1 && orders[1].reportStatus === "Dispatched"
+      ? [
+          {
+            id: `rep-${patient.id}-2`,
+            reportId: `RPT-2026-${Number(suffix) - 120}`,
+            orderId: orders[1].orderId,
+            testName: orders[1].testName,
+            reportDate: patient.registrationDate,
+            status: "Dispatched" as const,
+            verifiedBy: "Dr. Arvind Kulkarni, MD",
+          },
+        ]
+      : []),
   ];
 
   const invoices: PatientInvoice[] = [

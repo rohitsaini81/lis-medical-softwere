@@ -21,7 +21,7 @@ export const MOCK_PATIENTS: PatientRecord[] = [
     registrationDate: "2026-12-18",
     lastVisit: "2026-12-18",
     totalVisits: 3,
-    totalTests: 7,
+    totalTests: 6,
   },
   {
     id: "pat-2",
@@ -39,7 +39,7 @@ export const MOCK_PATIENTS: PatientRecord[] = [
     registrationDate: "2026-12-18",
     lastVisit: "2026-12-18",
     totalVisits: 1,
-    totalTests: 2,
+    totalTests: 1,
   },
   {
     id: "pat-3",

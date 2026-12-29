@@ -53,6 +53,7 @@ import {
 } from "@/data/mock-patients";
 import { PatientRegistrationDialog } from "@/components/patients/patient-registration-dialog";
 import { usePatients } from "@/components/patients/patient-store";
+import { getPatientInitials } from "@/lib/patient-validation";
 import type {
   PatientGender,
   RegistrationDateFilter,
@@ -65,12 +66,6 @@ type PatientSortField =
   | "age"
   | "registrationDate"
   | "lastVisit";
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 function normalizePhone(value: string): string {
   return value.replace(/[\s\-()+]/g, "").toLowerCase();
@@ -357,14 +352,18 @@ export function PatientListView() {
                         className="group flex items-center gap-2.5 rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
                         <Avatar size="sm">
-                          <AvatarFallback>{getInitials(patient.fullName)}</AvatarFallback>
+                          <AvatarFallback>
+                            {getPatientInitials(patient.fullName)}
+                          </AvatarFallback>
                         </Avatar>
-                        <div className="min-w-0">
+                        <div className="min-w-0 max-w-[180px] sm:max-w-[230px]">
                           <p className="truncate font-medium text-foreground group-hover:text-primary">
                             {patient.fullName}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">
-                            {patient.city} · {patient.totalVisits} visits
+                            {patient.city && patient.city !== "—"
+                              ? `${patient.city} · ${patient.totalVisits} ${patient.totalVisits === 1 ? "visit" : "visits"}`
+                              : `${patient.totalVisits} ${patient.totalVisits === 1 ? "visit" : "visits"}`}
                           </p>
                         </div>
                       </Link>
@@ -453,7 +452,11 @@ export function PatientListView() {
       <PatientRegistrationDialog
         open={registerOpen}
         onOpenChange={setRegisterOpen}
-        onRegistered={() => handleResetFilters()}
+        onRegistered={() => {
+          handleResetFilters();
+          setSortField("registrationDate");
+          setSortDir("desc");
+        }}
       />
     </PageContainer>
   );

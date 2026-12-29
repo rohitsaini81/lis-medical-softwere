@@ -23,6 +23,9 @@ import {
 
 import { cn } from "@/lib/utils";
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   Avatar,
   AvatarFallback,
   Badge,
@@ -64,49 +67,19 @@ import {
   getMockPatientProfileDetails,
 } from "@/data/mock-patient-profiles";
 import { PatientRegistrationDialog } from "@/components/patients/patient-registration-dialog";
+import { PatientTestHistory } from "@/components/patients/patient-test-history";
+import {
+  REPORT_STATUS_BADGE,
+  SAMPLE_STATUS_BADGE,
+} from "@/components/patients/patient-order-badges";
 import { usePatients } from "@/components/patients/patient-store";
-import type { BadgeProps } from "@/components/ui";
+import { getPatientInitials } from "@/lib/patient-validation";
 import type {
   InvoicePaymentStatus,
-  OrderReportStatus,
-  OrderResultStatus,
-  OrderSampleStatus,
   PatientReportSummary,
-  PatientTestOrder,
 } from "@/types/patient";
 
 type ProfileTab = "overview" | "test-history" | "reports" | "billing";
-
-type BadgeVariant = NonNullable<BadgeProps["variant"]>;
-
-const sampleStatusVariant: Record<OrderSampleStatus, BadgeVariant> = {
-  Pending: "warning",
-  Collected: "info",
-  Processing: "info",
-  Completed: "success",
-  Rejected: "danger",
-  "Recollection Required": "danger",
-  Cancelled: "neutral",
-};
-
-const resultStatusVariant: Record<OrderResultStatus, BadgeVariant> = {
-  Pending: "warning",
-  Entered: "info",
-  Verified: "success",
-  Cancelled: "neutral",
-};
-
-const reportStatusVariant: Record<
-  OrderReportStatus | PatientReportSummary["status"],
-  BadgeVariant
-> = {
-  "Not Generated": "neutral",
-  Pending: "warning",
-  "Pending Sign-off": "warning",
-  Ready: "success",
-  Dispatched: "info",
-  Cancelled: "neutral",
-};
 
 const invoiceStatusVariant: Record<InvoicePaymentStatus, "success" | "warning" | "danger"> = {
   Paid: "success",
@@ -120,12 +93,6 @@ const activityDotTone = {
   warning: "bg-warning",
   neutral: "bg-neutral",
 } as const;
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 export interface PatientProfileViewProps {
   patientId: string;
@@ -141,9 +108,6 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
   const [activeTab, setActiveTab] = React.useState<ProfileTab>("overview");
   const [editOpen, setEditOpen] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
-  const [inspectedOrder, setInspectedOrder] = React.useState<PatientTestOrder | null>(
-    null
-  );
   const [previewReport, setPreviewReport] =
     React.useState<PatientReportSummary | null>(null);
 
@@ -199,8 +163,9 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
   const completedReportsCount = profileData.reports.filter(
     (r) => r.status === "Ready" || r.status === "Dispatched"
   ).length;
-  const pendingReportsCount =
-    profileData.orders.filter((o) => o.reportStatus === "Pending").length;
+  const pendingReportsCount = profileData.orders.filter(
+    (o) => o.reportStatus === "Not Generated" || o.reportStatus === "Pending"
+  ).length;
 
   const billingSummary = profileData.invoices.reduce(
     (acc, inv) => ({
@@ -226,12 +191,12 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3.5">
             <Avatar size="lg" className="mt-0.5">
-              <AvatarFallback>{getInitials(patient.fullName)}</AvatarFallback>
+              <AvatarFallback>{getPatientInitials(patient.fullName)}</AvatarFallback>
             </Avatar>
 
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                <h1 className="break-words text-xl font-semibold tracking-tight text-foreground">
                   {patient.fullName}
                 </h1>
                 <Badge variant="outline" size="sm" className="font-mono">
@@ -299,28 +264,39 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
             {
               label: "Total Visits",
               value: patient.totalVisits,
-              sub: `Last visit: ${formatDisplayDate(patient.lastVisit)}`,
+              sub: patient.lastVisit
+                ? `Last visit: ${formatDisplayDate(patient.lastVisit)}`
+                : "No visits recorded yet",
               icon: Activity,
               tone: "bg-info-bg text-info-text border-info-border",
             },
             {
               label: "Total Test Orders",
-              value: Math.max(patient.totalTests, profileData.orders.length),
-              sub: `${profileData.orders.length} in mock history`,
+              value: profileData.orders.length,
+              sub:
+                profileData.orders.length === 0
+                  ? "No diagnostic orders yet"
+                  : `${profileData.orders.length} recorded ${profileData.orders.length === 1 ? "order" : "orders"}`,
               icon: FlaskConical,
               tone: "bg-primary-subtle text-primary border-primary-muted",
             },
             {
               label: "Completed Reports",
               value: completedReportsCount,
-              sub: "Verified & ready/dispatched",
+              sub:
+                completedReportsCount === 0
+                  ? "No finalized reports yet"
+                  : "Verified & ready/dispatched",
               icon: FileCheck2,
               tone: "bg-success-bg text-success-text border-success-border",
             },
             {
               label: "Pending Reports",
               value: pendingReportsCount,
-              sub: "In processing or verification",
+              sub:
+                pendingReportsCount === 0
+                  ? "No pending reports"
+                  : "In processing or verification",
               icon: Clock,
               tone: "bg-warning-bg text-warning-text border-warning-border",
             },
@@ -394,8 +370,8 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
                   <CardContent>
                     <dl className="space-y-2.5 text-xs">
                       <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
-                        <dt className="text-muted-foreground">Full Name</dt>
-                        <dd className="font-medium text-foreground text-right">
+                        <dt className="shrink-0 text-muted-foreground">Full Name</dt>
+                        <dd className="min-w-0 break-words font-medium text-foreground text-right">
                           {patient.fullName}
                         </dd>
                       </div>
@@ -435,22 +411,22 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
                         </dd>
                       </div>
                       <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
-                        <dt className="text-muted-foreground">Email</dt>
-                        <dd className="truncate font-medium text-foreground text-right">
+                        <dt className="shrink-0 text-muted-foreground">Email</dt>
+                        <dd className="min-w-0 truncate font-medium text-foreground text-right">
                           {patient.email ?? "—"}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-3 border-b border-border-subtle pb-2">
-                        <dt className="text-muted-foreground">Address</dt>
-                        <dd className="font-medium text-foreground text-right">
+                        <dt className="shrink-0 text-muted-foreground">Address</dt>
+                        <dd className="min-w-0 max-w-[65%] break-words font-medium text-foreground text-right">
                           {[patient.address, patient.city, patient.state, patient.postalCode]
                             .filter((part) => part && part !== "—")
                             .join(", ") || "—"}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-3">
-                        <dt className="text-muted-foreground">Emergency Contact</dt>
-                        <dd className="font-medium text-foreground text-right">
+                        <dt className="shrink-0 text-muted-foreground">Emergency Contact</dt>
+                        <dd className="min-w-0 max-w-[65%] break-words font-medium text-foreground text-right">
                           {patient.emergencyContact ?? "—"}
                         </dd>
                       </div>
@@ -590,7 +566,7 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
                                 </p>
                               </div>
                               <Badge
-                                variant={sampleStatusVariant[order.sampleStatus]}
+                                variant={SAMPLE_STATUS_BADGE[order.sampleStatus]}
                                 size="sm"
                                 dot
                               >
@@ -646,7 +622,7 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
                               </div>
                               <div className="flex items-center gap-2">
                                 <Badge
-                                  variant={reportStatusVariant[report.status]}
+                                  variant={REPORT_STATUS_BADGE[report.status]}
                                   size="sm"
                                   dot
                                 >
@@ -675,98 +651,11 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
 
         {/* TAB 2: TEST HISTORY */}
         <TabsContent value="test-history">
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>Test History</CardTitle>
-                <CardDescription>
-                  Historical test orders and processing status for {patient.fullName}
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <TableSkeleton rows={4} columns={7} />
-              ) : profileData.orders.length === 0 ? (
-                <EmptyState
-                  icon={<FlaskConical aria-hidden="true" />}
-                  title="No test history found"
-                  description="This newly registered patient does not have any historical laboratory orders yet."
-                />
-              ) : (
-                <Table density="default">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Order ID</TableHead>
-                      <TableHead>Test Name</TableHead>
-                      <TableHead>Order Date</TableHead>
-                      <TableHead>Sample Status</TableHead>
-                      <TableHead>Result Status</TableHead>
-                      <TableHead>Report Status</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {profileData.orders.map((order) => (
-                      <TableRow key={order.id}>
-                        <TableCell className="font-mono text-xs font-medium text-foreground whitespace-nowrap">
-                          {order.orderId}
-                        </TableCell>
-                        <TableCell>
-                          <div className="font-medium text-foreground">
-                            {order.testName}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {order.department} · {order.sampleType}
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground whitespace-nowrap tabular-nums">
-                          {formatDisplayDate(order.orderDate)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={sampleStatusVariant[order.sampleStatus]}
-                            size="sm"
-                            dot
-                          >
-                            {order.sampleStatus}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={resultStatusVariant[order.resultStatus]}
-                            size="sm"
-                            dot
-                          >
-                            {order.resultStatus}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={reportStatusVariant[order.reportStatus]}
-                            size="sm"
-                            dot
-                          >
-                            {order.reportStatus}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setInspectedOrder(order)}
-                          >
-                            <Eye aria-hidden="true" />
-                            View Details
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+          <PatientTestHistory
+            patient={patient}
+            orders={profileData.orders}
+            loading={isLoading}
+          />
         </TabsContent>
 
         {/* TAB 3: REPORTS */}
@@ -819,7 +708,7 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
                         </TableCell>
                         <TableCell>
                           <Badge
-                            variant={reportStatusVariant[report.status]}
+                            variant={REPORT_STATUS_BADGE[report.status]}
                             size="sm"
                             dot
                           >
@@ -962,74 +851,6 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
         initialPatient={patient}
       />
 
-      {/* Order Details Dialog */}
-      <Dialog
-        open={inspectedOrder !== null}
-        onOpenChange={(open) => !open && setInspectedOrder(null)}
-      >
-        <DialogContent size="sm">
-          <DialogHeader>
-            <DialogTitle>Order Details · {inspectedOrder?.orderId}</DialogTitle>
-            <DialogDescription>
-              Mock diagnostic requisition metadata for {patient.fullName}.
-            </DialogDescription>
-          </DialogHeader>
-          {inspectedOrder && (
-            <DialogBody>
-              <dl className="grid grid-cols-2 gap-3 rounded-md border border-border-subtle bg-surface-subtle/50 p-3.5 text-xs">
-                <div>
-                  <dt className="text-muted-foreground">Test Name</dt>
-                  <dd className="mt-0.5 font-medium text-foreground">
-                    {inspectedOrder.testName}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Department</dt>
-                  <dd className="mt-0.5 font-medium text-foreground">
-                    {inspectedOrder.department}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Order Date</dt>
-                  <dd className="mt-0.5 font-mono font-medium text-foreground tabular-nums">
-                    {formatDisplayDate(inspectedOrder.orderDate)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Specimen Type</dt>
-                  <dd className="mt-0.5 font-medium text-foreground">
-                    {inspectedOrder.sampleType}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Referring Clinician</dt>
-                  <dd className="mt-0.5 font-medium text-foreground">
-                    {inspectedOrder.orderedBy}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Result Status</dt>
-                  <dd className="mt-1">
-                    <Badge
-                      variant={resultStatusVariant[inspectedOrder.resultStatus]}
-                      size="sm"
-                      dot
-                    >
-                      {inspectedOrder.resultStatus}
-                    </Badge>
-                  </dd>
-                </div>
-              </dl>
-            </DialogBody>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setInspectedOrder(null)}>
-              Close
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       {/* Report Preview Dialog */}
       <Dialog
         open={previewReport !== null}
@@ -1043,7 +864,15 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
             </DialogDescription>
           </DialogHeader>
           {previewReport && (
-            <DialogBody>
+            <DialogBody className="space-y-4">
+              {previewReport.status === "Pending Sign-off" && (
+                <Alert tone="warning">
+                  <AlertTitle>Pending Pathologist Verification</AlertTitle>
+                  <AlertDescription>
+                    Draft administrative summary only. Printing and PDF release are disabled until verified.
+                  </AlertDescription>
+                </Alert>
+              )}
               <dl className="grid grid-cols-1 gap-3 rounded-md border border-border-subtle bg-surface-subtle/50 p-4 text-xs sm:grid-cols-2">
                 <div>
                   <dt className="text-muted-foreground">Patient</dt>
@@ -1072,10 +901,17 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
                 <div>
                   <dt className="text-muted-foreground">Verification</dt>
                   <dd className="mt-0.5 inline-flex items-center gap-1 font-medium text-foreground">
-                    <CheckCircle2
-                      className="size-3.5 text-success-text"
-                      aria-hidden="true"
-                    />
+                    {previewReport.status === "Pending Sign-off" ? (
+                      <Clock
+                        className="size-3.5 text-warning-text"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <CheckCircle2
+                        className="size-3.5 text-success-text"
+                        aria-hidden="true"
+                      />
+                    )}
                     {previewReport.verifiedBy}
                   </dd>
                 </div>
@@ -1083,7 +919,7 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
                   <dt className="text-muted-foreground">Status</dt>
                   <dd className="mt-1">
                     <Badge
-                      variant={reportStatusVariant[previewReport.status]}
+                      variant={REPORT_STATUS_BADGE[previewReport.status]}
                       size="sm"
                       dot
                     >
@@ -1097,6 +933,7 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
           <DialogFooter>
             <Button
               variant="outline"
+              disabled={previewReport?.status === "Pending Sign-off"}
               onClick={() =>
                 toast({
                   tone: "info",
@@ -1110,6 +947,7 @@ export function PatientProfileView({ patientId }: PatientProfileViewProps) {
             </Button>
             <Button
               variant="primary"
+              disabled={previewReport?.status === "Pending Sign-off"}
               onClick={() => {
                 toast({
                   tone: "success",

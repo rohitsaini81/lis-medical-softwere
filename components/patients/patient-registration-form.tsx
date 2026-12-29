@@ -28,6 +28,16 @@ import {
 import { usePatients } from "@/components/patients/patient-store";
 import type { PatientGender, PatientRecord } from "@/types/patient";
 
+const FIELD_INPUT_IDS: Partial<Record<keyof PatientFormValues, string>> = {
+  patientId: "reg-patient-id",
+  fullName: "reg-full-name",
+  phone: "reg-phone",
+  dateOfBirth: "reg-dob",
+  gender: "reg-gender",
+  email: "reg-email",
+  postalCode: "reg-postal",
+};
+
 export interface PatientRegistrationFormProps {
   initialPatient?: PatientRecord;
   onSuccess?: (patient: PatientRecord) => void;
@@ -118,6 +128,13 @@ export function PatientRegistrationForm({
     );
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
+      const firstErrorField = (
+        Object.keys(FIELD_INPUT_IDS) as (keyof PatientFormValues)[]
+      ).find((key) => Boolean(validationErrors[key]));
+      const targetId = firstErrorField ? FIELD_INPUT_IDS[firstErrorField] : undefined;
+      if (targetId) {
+        document.getElementById(targetId)?.focus();
+      }
       return;
     }
 
